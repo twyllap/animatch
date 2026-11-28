@@ -1,0 +1,44 @@
+"""Gera data/anime.json: metadados + top-K vizinhos por similaridade do cosseno.
+Uso: python build.py anime_dataset.csv
+"""
+import sys, json, os
+import numpy as np, pandas as pd
+from scipy.sparse import hstack
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+K = 12
+df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "anime_dataset.csv")
+df = df[~df.is_adult].drop_duplicates("mal_id").reset_index(drop=True)
+for c in ["genres", "tags", "studios", "description"]:
+    df[c] = df[c].fillna("")
+df["title"] = df.title_english.fillna(df.title_romaji)
+
+def pipe(col, w, **kw):  # vetoriza listas separadas por "|" e aplica peso
+    v = TfidfVectorizer(tokenizer=lambda s: [t.strip().lower() for t in s.split("|") if t.strip()],
+                        token_pattern=None, lowercase=False, **kw)
+    return v.fit_transform(df[col]) * w
+
+desc = TfidfVectorizer(stop_words="english", max_features=20000, ngram_range=(1, 2),
+                       min_df=2, sublinear_tf=True).fit_transform(df.description) * 0.8
+X = hstack([pipe("genres", 1.0), pipe("tags", 0.7), pipe("studios", 0.3), desc]).tocsr()
+
+S = cosine_similarity(X)          # matriz N x N (cosseno entre vetores TF-IDF)
+np.fill_diagonal(S, -1)           # um anime não recomenda a si mesmo
+top = np.argsort(-S, axis=1)[:, :K]
+
+def clean(x): return None if pd.isna(x) else x
+items = []
+for i, r in df.iterrows():
+    items.append({
+        "id": int(r.mal_id), "t": r.title, "n": clean(r.title_native),
+        "img": r.cover_image, "url": r.site_url, "f": clean(r.format),
+        "y": None if pd.isna(r.start_year) else int(r.start_year),
+        "s": None if pd.isna(r.score) else float(r.score),
+        "g": [g for g in r.genres.split("|") if g], "tg": [g for g in r.tags.split("|") if g][:6],
+        "d": (r.description.split("[Written")[0].strip()[:260]),
+        "r": [[int(j), round(float(S[i, j]), 3)] for j in top[i]],  # índice, similaridade
+    })
+os.makedirs("data", exist_ok=True)
+json.dump(items, open("data/anime.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print(len(items), "animes ->", "data/anime.json")
