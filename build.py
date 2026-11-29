@@ -6,6 +6,7 @@ import numpy as np, pandas as pd
 from scipy.sparse import hstack
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from franchises import get_franchise
 
 K = 12
 df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "anime_dataset.csv")
@@ -13,6 +14,15 @@ df = df[~df.is_adult].drop_duplicates("mal_id").reset_index(drop=True)
 for c in ["genres", "tags", "studios", "description"]:
     df[c] = df[c].fillna("")
 df["title"] = df.title_english.fillna(df.title_romaji)
+
+# Identifica a franquia de cada anime.
+df["franchise"] = df.apply(
+    lambda row: get_franchise(
+        row["title"],
+        row["title_romaji"]
+    ),
+    axis=1
+)
 
 def pipe(col, w, **kw):  # vetoriza listas separadas por "|" e aplica peso
     v = TfidfVectorizer(tokenizer=lambda s: [t.strip().lower() for t in s.split("|") if t.strip()],
@@ -32,6 +42,7 @@ items = []
 for i, r in df.iterrows():
     items.append({
         "id": int(r.mal_id), "t": r.title, "n": clean(r.title_native),
+        "franchise": r.franchise,
         "img": r.cover_image, "url": r.site_url, "f": clean(r.format),
         "y": None if pd.isna(r.start_year) else int(r.start_year),
         "s": None if pd.isna(r.score) else float(r.score),
