@@ -4,146 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AniMatch · Recomendador de animes</title>
-<style>
-:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1b20;--mut:#6b6874;--ac:#e4572e;--bd:#e3dfd6}
-@media(prefers-color-scheme:dark){:root{--bg:#141318;--card:#1e1c24;--tx:#f1eef5;--mut:#9a95a6;--ac:#ff7a50;--bd:#2d2a36}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-header{padding:40px 20px 20px;max-width:1100px;margin:auto}
-h1{margin:0;font-size:2.2rem;letter-spacing:-.03em}h1 span{color:var(--ac)}
-p.sub{color:var(--mut);max-width:60ch}
-main{max-width:1100px;margin:auto;padding:0 20px 60px}
-.search{position:relative;max-width:520px}
-input{width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem}
-input:focus{outline:2px solid var(--ac);border-color:transparent}
-#sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;z-index:5;box-shadow:0 8px 24px #0003}
-#sug button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 12px;border:0;background:none;color:var(--tx);text-align:left;cursor:pointer;font:inherit}
-#sug button:hover{background:var(--bd)}#sug img{width:32px;height:44px;object-fit:cover;border-radius:4px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.chip{background:var(--ac);color:#fff;border:0;border-radius:99px;padding:6px 8px 6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
-h2{margin:28px 0 12px;font-size:1.2rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--bd)}
-.cb{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
-.cb b{line-height:1.25}.meta{font-size:.8rem;color:var(--mut)}
-.tags{display:flex;flex-wrap:wrap;gap:4px}.tags i{font-style:normal;font-size:.7rem;border:1px solid var(--bd);border-radius:99px;padding:1px 8px}
-.tags i.hit{background:var(--ac);border-color:var(--ac);color:#fff}
-.bar{height:6px;border-radius:9px;background:var(--bd);overflow:hidden}.bar div{height:100%;background:var(--ac)}
-.sim{font-size:.8rem;font-weight:600}
-.actions{display:flex;gap:6px;margin-top:auto}
-.actions button,.actions a{flex:1;text-align:center;padding:7px;border-radius:8px;border:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer;text-decoration:none}
-.actions button{background:var(--ac);border-color:var(--ac);color:#fff}
-footer{color:var(--mut);font-size:.8rem;margin-top:40px}
-
-[hidden] {
-    display: none !important;
-}
-
-.preferences {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-    padding: 16px;
-    margin: 18px 0;
-    background: var(--card);
-    border: 1px solid var(--bd);
-    border-radius: 12px;
-}
-
-.preferences label {
-    font-size: .9rem;
-}
-
-.preferences select {
-    padding: 10px 14px;
-    border: 1px solid var(--bd);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--tx);
-    font: inherit;
-    cursor: pointer;
-}
-
-.movie-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.movie-option input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--ac);
-    cursor: pointer;
-}
-
-#favoriteMoviesSection {
-    margin-top: 40px;
-}
-
-
-.pagination {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    margin: 20px 0 30px;
-}
-
-.pagination small {
-    color: var(--mut);
-    font-size: .85rem;
-}
-
-.pagination button {
-    padding: 10px 28px;
-    border: 1px solid var(--ac);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--ac);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.pagination button:hover {
-    background: var(--ac);
-    color: white;
-}
-
-.pagination:empty {
-    display: none;
-}
-
-.clear-filters {
-    padding: 10px 16px;
-    border: 1px solid var(--bd);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--tx);
-    font: inherit;
-    font-size: .85rem;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.clear-filters:hover {
-    border-color: var(--ac);
-    color: var(--ac);
-}
-
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
   <h1>Ani<span>Match</span></h1>
+
+  <div class="hero">
+      <p class="eyebrow">
+          Descubra seu próximo favorito
+      </p>
+
+      <h2>Sua próxima aventura começa aqui.</h2>
   <p class="sub">Escolha um ou mais animes que você gosta e receba recomendações calculadas pela <b>similaridade do cosseno</b> entre vetores TF-IDF de gêneros, tags, estúdios e sinopse.</p>
   <div class="search"><input id="q" placeholder="Buscar anime (ex.: Naruto, Death Note...)" autocomplete="off"><div id="sug" hidden></div></div>
   <div class="chips" id="chips"></div>
+  </div>
   <div class="preferences" id="preferences" hidden>
+      <p class="preferences-heading">
+          Personalize sua descoberta
+      </p>
+
+      <p class="preferences-note">
+          Os filtros abaixo refinam as recomendações
+          de novas obras. Os filmes das suas franquias
+          favoritas são exibidos separadamente.
+      </p>
       <label for="formatFilter">
           O que você deseja assistir?
       </label>
