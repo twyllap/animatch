@@ -9,8 +9,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from franchises import get_franchise
 
 K = 12
-K_SERIES = 30
-K_MOVIES = 30
+K_SERIES = 100
+K_MOVIES = 100
 df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "anime_dataset.csv")
 df = df[~df.is_adult].drop_duplicates("mal_id").reset_index(drop=True)
 for c in ["genres", "tags", "studios", "description"]:

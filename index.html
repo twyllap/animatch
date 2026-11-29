@@ -118,6 +118,23 @@ footer{color:var(--mut);font-size:.8rem;margin-top:40px}
     display: none;
 }
 
+.clear-filters {
+    padding: 10px 16px;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tx);
+    font: inherit;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.clear-filters:hover {
+    border-color: var(--ac);
+    color: var(--ac);
+}
+
 </style>
 </head>
 <body>
@@ -136,6 +153,26 @@ footer{color:var(--mut);font-size:.8rem;margin-top:40px}
           <option value="series">Somente séries</option>
           <option value="movies">Somente filmes</option>
       </select>
+
+    <label for="genreFilter">Gênero:</label>
+
+    <select id="genreFilter">
+        <option value="all">Todos os gêneros</option>
+    </select>
+
+    <label for="yearFilter">Lançamento:</label>
+
+    <select id="yearFilter">
+        <option value="all">Qualquer período</option>
+        <option value="2020">2020 em diante</option>
+        <option value="2010">2010 a 2019</option>
+        <option value="2000">2000 a 2009</option>
+        <option value="old">Antes de 2000</option>
+    </select>
+
+    <button id="clearFilters" class="clear-filters">
+        Limpar filtros
+    </button>
 
       <label class="movie-option">
           <input type="checkbox" id="includeMovies" checked>
@@ -175,6 +212,51 @@ const norm = s => (s || "")
     .replace(/[\u0300-\u036f]/g, "");
 
 const representatives = new Map();
+
+
+function populateGenres() {
+    const translations = {
+        "Action": "Ação",
+        "Adventure": "Aventura",
+        "Award Winning": "Premiado",
+        "Comedy": "Comédia",
+        "Drama": "Drama",
+        "Fantasy": "Fantasia",
+        "Horror": "Terror",
+        "Mystery": "Mistério",
+        "Romance": "Romance",
+        "Sci-Fi": "Ficção científica",
+        "Slice of Life": "Cotidiano",
+        "Sports": "Esportes",
+        "Supernatural": "Sobrenatural",
+        "Suspense": "Suspense",
+        "Ecchi": "Ecchi",
+        "Gourmet": "Gastronomia"
+    };
+
+    const genres = [...new Set(
+        A.flatMap(anime => anime.g)
+    )].sort((a, b) =>
+        (translations[a] || a).localeCompare(
+            translations[b] || b,
+            "pt-BR"
+        )
+    );
+
+    const select = $("genreFilter");
+
+    select.innerHTML =
+        '<option value="all">Todos os gêneros</option>';
+
+    genres.forEach(genre => {
+        const option = document.createElement("option");
+
+        option.value = genre;
+        option.textContent = translations[genre] || genre;
+
+        select.appendChild(option);
+    });
+}
 
 // Identifica a obra principal de cada franquia.
 function buildRepresentatives() {
@@ -223,6 +305,7 @@ fetch("data/anime.json")
         });
 
         buildRepresentatives();
+        populateGenres();
         render();
     })
     .catch(error => {
@@ -344,7 +427,45 @@ function toggle(i) {
 }
 
 
+function matchesFilters(anime) {
+    const genre = $("genreFilter").value;
+    const year = $("yearFilter").value;
 
+    // Filtra pelo gênero.
+    if (
+        genre !== "all" &&
+        !anime.g.includes(genre)
+    ) {
+        return false;
+    }
+
+    // Filtra pelo período de lançamento.
+    if (year !== "all") {
+        if (!anime.y) return false;
+
+        switch (year) {
+            case "2020":
+                if (anime.y < 2020) return false;
+                break;
+
+            case "2010":
+                if (anime.y < 2010 || anime.y > 2019)
+                    return false;
+                break;
+
+            case "2000":
+                if (anime.y < 2000 || anime.y > 2009)
+                    return false;
+                break;
+
+            case "old":
+                if (anime.y >= 2000) return false;
+                break;
+        }
+    }
+
+    return true;
+}
 
 function recommend() {
     if (!liked.length) return [];
@@ -406,6 +527,9 @@ function recommend() {
             const index = isMovie
                 ? j
                 : representativeIndex(j);
+
+            // Aplica os filtros à obra que será exibida.
+            if (!matchesFilters(A[index])) return;
 
             const previous = localScores.get(key);
 
@@ -648,6 +772,28 @@ $("includeMovies").addEventListener("change", () => {
     visibleMovies = PAGE_SIZE;
     render();
 });
+
+
+$("genreFilter").addEventListener("change", () => {
+    resetPagination();
+    render();
+});
+
+$("yearFilter").addEventListener("change", () => {
+    resetPagination();
+    render();
+});
+
+$("clearFilters").addEventListener("click", () => {
+    $("formatFilter").value = "all";
+    $("genreFilter").value = "all";
+    $("yearFilter").value = "all";
+    $("includeMovies").checked = true;
+
+    resetPagination();
+    render();
+});
+
 </script>
 </body>
 </html>
