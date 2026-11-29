@@ -1,6 +1,7 @@
 # AniMatch
 
 **Descubra seu próximo anime favorito.**
+**Site:** https://twyllap.github.io/animatch/
 
 AniMatch é um recomendador de animes baseado em conteúdo, desenvolvido como projeto acadêmico. A aplicação utiliza técnicas de processamento de texto e álgebra linear para identificar obras semelhantes às preferências do usuário.
 
