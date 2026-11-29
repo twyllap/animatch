@@ -9,6 +9,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 from franchises import get_franchise
 
 K = 12
+K_SERIES = 30
+K_MOVIES = 30
 df = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "anime_dataset.csv")
 df = df[~df.is_adult].drop_duplicates("mal_id").reset_index(drop=True)
 for c in ["genres", "tags", "studios", "description"]:
@@ -66,6 +68,57 @@ for i in range(len(df)):
 
     top.append(selected)
 
+
+# Listas específicas de recomendações por formato.
+formats = df["format"].fillna("").tolist()
+
+top_series = []
+top_movies = []
+top_franchise_movies = []
+
+for i in range(len(df)):
+    series = []
+    movies = []
+    franchise_movies = []
+
+    # Permite recomendar a série principal para quem gostou de um filme.
+    seen_series = set() if formats[i] == "Movie" else {franchises[i]}
+
+    for j in ranked[i]:
+        j = int(j)
+
+        # Não recomenda a própria obra.
+        if i == j:
+            continue
+
+        franchise = franchises[j]
+        same_franchise = franchise == franchises[i]
+
+        # Filmes mantêm sua individualidade.
+        if formats[j] == "Movie":
+            if same_franchise:
+                franchise_movies.append(j)
+
+            elif len(movies) < K_MOVIES:
+                count = sum(
+                    franchises[m] == franchise
+                    for m in movies
+                )
+
+                if count < 2:
+                    movies.append(j)
+
+        # Séries são agrupadas por franquia.
+        elif formats[j] == "TV":
+            if franchise not in seen_series:
+                if len(series) < K_SERIES:
+                    series.append(j)
+                    seen_series.add(franchise)
+
+    top_series.append(series)
+    top_movies.append(movies)
+    top_franchise_movies.append(franchise_movies)
+
 def clean(x): return None if pd.isna(x) else x
 items = []
 for i, r in df.iterrows():
@@ -78,6 +131,20 @@ for i, r in df.iterrows():
         "g": [g for g in r.genres.split("|") if g], "tg": [g for g in r.tags.split("|") if g][:6],
         "d": (r.description.split("[Written")[0].strip()[:260]),
         "r": [[int(j), round(float(S[i, j]), 3)] for j in top[i]],  # índice, similaridade
+        "rs": [
+            [int(j), round(float(S[i, j]), 3)]
+            for j in top_series[i]
+        ],
+
+        "rm": [
+            [int(j), round(float(S[i, j]), 3)]
+            for j in top_movies[i]
+        ],
+
+        "rf": [
+            [int(j), round(float(S[i, j]), 3)]
+            for j in top_franchise_movies[i]
+        ],
     })
 os.makedirs("data", exist_ok=True)
 json.dump(items, open("data/anime.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

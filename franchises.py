@@ -15,7 +15,13 @@ def normalize_title(title):
 # Franquias com continuações ou títulos alternativos.
 
 FRANCHISE_ALIASES = {
-    "naruto": ["naruto", "boruto"],
+    "naruto": [
+        "naruto",
+        "boruto",
+        "road of naruto",
+        "rock lee",
+        "road to ninja"
+    ],
     "one piece": ["one piece", "the one piece"],
     "my hero academia": ["my hero academia", "boku no hero academia"],
     "attack on titan": ["attack on titan", "shingeki no kyojin"],
@@ -61,6 +67,7 @@ FRANCHISE_ALIASES = {
     "digimon": ["digimon"],
     "sailor moon": ["sailor moon", "bishoujo senshi sailor moon"],
     "evangelion": ["neon genesis evangelion", "evangelion"],
+    "tegami bachi": ["tegami bachi", "letter bee"],
 }
 
 
