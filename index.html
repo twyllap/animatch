@@ -4,87 +4,682 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AniMatch · Recomendador de animes</title>
-<style>
-:root{--bg:#f6f4ef;--card:#fff;--tx:#1d1b20;--mut:#6b6874;--ac:#e4572e;--bd:#e3dfd6}
-@media(prefers-color-scheme:dark){:root{--bg:#141318;--card:#1e1c24;--tx:#f1eef5;--mut:#9a95a6;--ac:#ff7a50;--bd:#2d2a36}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-header{padding:40px 20px 20px;max-width:1100px;margin:auto}
-h1{margin:0;font-size:2.2rem;letter-spacing:-.03em}h1 span{color:var(--ac)}
-p.sub{color:var(--mut);max-width:60ch}
-main{max-width:1100px;margin:auto;padding:0 20px 60px}
-.search{position:relative;max-width:520px}
-input{width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem}
-input:focus{outline:2px solid var(--ac);border-color:transparent}
-#sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;z-index:5;box-shadow:0 8px 24px #0003}
-#sug button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 12px;border:0;background:none;color:var(--tx);text-align:left;cursor:pointer;font:inherit}
-#sug button:hover{background:var(--bd)}#sug img{width:32px;height:44px;object-fit:cover;border-radius:4px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.chip{background:var(--ac);color:#fff;border:0;border-radius:99px;padding:6px 8px 6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
-h2{margin:28px 0 12px;font-size:1.2rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--bd)}
-.cb{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
-.cb b{line-height:1.25}.meta{font-size:.8rem;color:var(--mut)}
-.tags{display:flex;flex-wrap:wrap;gap:4px}.tags i{font-style:normal;font-size:.7rem;border:1px solid var(--bd);border-radius:99px;padding:1px 8px}
-.tags i.hit{background:var(--ac);border-color:var(--ac);color:#fff}
-.bar{height:6px;border-radius:9px;background:var(--bd);overflow:hidden}.bar div{height:100%;background:var(--ac)}
-.sim{font-size:.8rem;font-weight:600}
-.actions{display:flex;gap:6px;margin-top:auto}
-.actions button,.actions a{flex:1;text-align:center;padding:7px;border-radius:8px;border:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer;text-decoration:none}
-.actions button{background:var(--ac);border-color:var(--ac);color:#fff}
-footer{color:var(--mut);font-size:.8rem;margin-top:40px}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
   <h1>Ani<span>Match</span></h1>
+
+  <div class="hero">
+      <p class="eyebrow">
+          Descubra seu próximo favorito
+      </p>
+
+      <h2>Sua próxima aventura começa aqui.</h2>
   <p class="sub">Escolha um ou mais animes que você gosta e receba recomendações calculadas pela <b>similaridade do cosseno</b> entre vetores TF-IDF de gêneros, tags, estúdios e sinopse.</p>
   <div class="search"><input id="q" placeholder="Buscar anime (ex.: Naruto, Death Note...)" autocomplete="off"><div id="sug" hidden></div></div>
   <div class="chips" id="chips"></div>
+  </div>
+  <div class="preferences" id="preferences" hidden>
+      <p class="preferences-heading">
+          Personalize sua descoberta
+      </p>
+
+      <p class="preferences-note">
+          Os filtros abaixo refinam as recomendações
+          de novas obras. Os filmes das suas franquias
+          favoritas são exibidos separadamente.
+      </p>
+      <label for="formatFilter">
+          O que você deseja assistir?
+      </label>
+
+      <select id="formatFilter">
+          <option value="all">Séries e filmes</option>
+          <option value="series">Somente séries</option>
+          <option value="movies">Somente filmes</option>
+      </select>
+
+    <label for="genreFilter">Gênero:</label>
+
+    <select id="genreFilter">
+        <option value="all">Todos os gêneros</option>
+    </select>
+
+    <label for="yearFilter">Lançamento:</label>
+
+    <select id="yearFilter">
+        <option value="all">Qualquer período</option>
+        <option value="2020">2020 em diante</option>
+        <option value="2010">2010 a 2019</option>
+        <option value="2000">2000 a 2009</option>
+        <option value="old">Antes de 2000</option>
+    </select>
+
+    <button id="clearFilters" class="clear-filters">
+        Limpar filtros
+    </button>
+
+      <label class="movie-option">
+          <input type="checkbox" id="includeMovies" checked>
+          Incluir filmes das minhas franquias favoritas
+      </label>
+  </div>
 </header>
 <main>
   <h2 id="title">Populares</h2>
   <div class="grid" id="grid"></div>
+  <div class="pagination" id="mainPagination"></div>
+  <section id="favoriteMoviesSection" hidden>
+      <h2>Filmes das suas franquias favoritas</h2>
+
+      <p class="sub">
+          Explore filmes relacionados aos animes que você selecionou.
+      </p>
+
+      <div class="grid" id="favoriteMoviesGrid"></div>
+      <div class="pagination" id="moviesPagination"></div>
+  </section>
   <footer>Dados: MyAnimeList (CSV). Similaridade: cosseno sobre TF-IDF (scikit-learn, pré-calculada em build.py).</footer>
 </main>
 <script>
-let A=[], liked=[];
-const $=id=>document.getElementById(id), norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-fetch("data/anime.json").then(r=>r.json()).then(d=>{A=d;A.forEach(a=>a._k=norm(a.t+" "+(a.n||"")));render()});
 
-$("q").addEventListener("input",e=>{
-  const k=norm(e.target.value.trim()); if(k.length<2){$("sug").hidden=true;return}
-  const r=A.filter(a=>a._k.includes(k)).slice(0,6);
-  $("sug").hidden=!r.length;
-  $("sug").innerHTML=r.map(a=>`<button data-i="${A.indexOf(a)}"><img src="${a.img}" alt=""><span>${a.t}<br><small class="meta">${a.y||""} · ${a.f||""}</small></span></button>`).join("");
-});
-$("sug").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  const i=+b.dataset.i; if(!liked.includes(i))liked.push(i);
-  $("q").value="";$("sug").hidden=true;render()});
-function toggle(i){liked.includes(i)?liked=liked.filter(x=>x!==i):liked.push(i);scrollTo({top:0,behavior:"smooth"});render()}
+let A = [], liked = [];
+const PAGE_SIZE = 4;
 
-function recommend(){ // soma as similaridades dos vizinhos de cada anime curtido
-  const s=new Map();
-  liked.forEach(i=>A[i].r.forEach(([j,v])=>{if(!liked.includes(j))s.set(j,(s.get(j)||0)+v)}));
-  return [...s].map(([j,v])=>[j,v/liked.length]).sort((a,b)=>b[1]-a[1]).slice(0,12);
+let visibleMain = PAGE_SIZE;
+let visibleMovies = PAGE_SIZE;
+
+const $ = id => document.getElementById(id);
+
+const norm = s => (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+const representatives = new Map();
+
+
+function populateGenres() {
+    const translations = {
+        "Action": "Ação",
+        "Adventure": "Aventura",
+        "Award Winning": "Premiado",
+        "Comedy": "Comédia",
+        "Drama": "Drama",
+        "Fantasy": "Fantasia",
+        "Horror": "Terror",
+        "Mystery": "Mistério",
+        "Romance": "Romance",
+        "Sci-Fi": "Ficção científica",
+        "Slice of Life": "Cotidiano",
+        "Sports": "Esportes",
+        "Supernatural": "Sobrenatural",
+        "Suspense": "Suspense",
+        "Ecchi": "Ecchi",
+        "Gourmet": "Gastronomia"
+    };
+
+    const genres = [...new Set(
+        A.flatMap(anime => anime.g)
+    )].sort((a, b) =>
+        (translations[a] || a).localeCompare(
+            translations[b] || b,
+            "pt-BR"
+        )
+    );
+
+    const select = $("genreFilter");
+
+    select.innerHTML =
+        '<option value="all">Todos os gêneros</option>';
+
+    genres.forEach(genre => {
+        const option = document.createElement("option");
+
+        option.value = genre;
+        option.textContent = translations[genre] || genre;
+
+        select.appendChild(option);
+    });
 }
+
+// Identifica a obra principal de cada franquia.
+function buildRepresentatives() {
+    representatives.clear();
+
+    A.forEach((anime, i) => {
+        const franchise = anime.franchise;
+
+        if (!representatives.has(franchise)) {
+            representatives.set(franchise, i);
+            return;
+        }
+
+        const current = A[representatives.get(franchise)];
+
+        const animeTV = anime.f === "TV";
+        const currentTV = current.f === "TV";
+
+        const animeYear = anime.y || Infinity;
+        const currentYear = current.y || Infinity;
+
+        // Prioriza a série de TV.
+        if (animeTV && !currentTV) {
+            representatives.set(franchise, i);
+        } else if (animeTV === currentTV) {
+            // Prioriza a obra mais antiga.
+            if (animeYear < currentYear) {
+                representatives.set(franchise, i);
+            }
+        }
+    });
+}
+
+function representativeIndex(i) {
+    return representatives.get(A[i].franchise) ?? i;
+}
+
+// Carrega os dados e inicializa os representantes.
+fetch("data/anime.json")
+    .then(r => r.json())
+    .then(d => {
+        A = d;
+
+        A.forEach(a => {
+            a._k = norm(a.t + " " + (a.n || ""));
+        });
+
+        buildRepresentatives();
+        populateGenres();
+        render();
+    })
+    .catch(error => {
+        console.error("Erro ao carregar os animes:", error);
+    });
+
+
+$("q").addEventListener("input", e => {
+    const k = norm(e.target.value.trim());
+
+    if (k.length < 2) {
+        $("sug").hidden = true;
+        return;
+    }
+
+    const unique = new Map();
+
+    A.forEach((anime, i) => {
+        if (
+            !anime._k.includes(k) &&
+            !norm(anime.franchise).includes(k)
+        ) {
+            return;
+        }
+
+        if (anime.f === "Movie") {
+            // Cada filme mantém sua identidade.
+            unique.set("movie:" + anime.id, i);
+        } else {
+            // Temporadas e especiais são agrupados.
+            const index = representativeIndex(i);
+            unique.set("series:" + anime.franchise, index);
+        }
+    });
+
+    const results = [...new Set(unique.values())]
+        .sort((i, j) => {
+            const exactI = norm(A[i].t) === k;
+            const exactJ = norm(A[j].t) === k;
+
+            if (exactI !== exactJ) {
+                return Number(exactJ) - Number(exactI);
+            }
+
+            const movieI = A[i].f === "Movie";
+            const movieJ = A[j].f === "Movie";
+
+            return Number(movieI) - Number(movieJ);
+        })
+        .slice(0, 8);
+
+    $("sug").hidden = !results.length;
+
+    $("sug").innerHTML = results.map(i => {
+        const a = A[i];
+
+        return `
+            <button data-i="${i}">
+                <img src="${a.img}" alt="">
+                <span>
+                    ${a.t}<br>
+                    <small class="meta">
+                        ${a.y || ""} ·
+                        ${a.f === "Movie" ? "Filme" : a.f || ""}
+                    </small>
+                </span>
+            </button>
+        `;
+    }).join("");
+});
+
+function addPreference(i) {
+    const anime = A[i];
+
+    // Impede selecionar a mesma obra duas vezes.
+    if (liked.includes(i)) return;
+
+    // Filmes podem ser selecionados individualmente.
+    if (anime.f === "Movie") {
+        liked.push(i);
+        return;
+    }
+
+    // Permite apenas uma série por franquia.
+    const alreadySelected = liked.some(x =>
+        A[x].f !== "Movie" &&
+        A[x].franchise === anime.franchise
+    );
+
+    if (!alreadySelected) {
+        liked.push(i);
+    }
+}
+
+$("sug").addEventListener("click", e => {
+    const b = e.target.closest("button");
+
+    if (!b) return;
+
+    addPreference(Number(b.dataset.i));
+
+    $("q").value = "";
+    $("sug").hidden = true;
+
+    resetPagination();
+    render();
+});
+
+function toggle(i) {
+    if (liked.includes(i)) {
+        liked = liked.filter(x => x !== i);
+    } else {
+        addPreference(i);
+    }
+
+    resetPagination();
+    scrollTo({top: 0, behavior: "smooth"});
+    render();
+}
+
+
+function matchesFilters(anime) {
+    const genre = $("genreFilter").value;
+    const year = $("yearFilter").value;
+
+    // Filtra pelo gênero.
+    if (
+        genre !== "all" &&
+        !anime.g.includes(genre)
+    ) {
+        return false;
+    }
+
+    // Filtra pelo período de lançamento.
+    if (year !== "all") {
+        if (!anime.y) return false;
+
+        switch (year) {
+            case "2020":
+                if (anime.y < 2020) return false;
+                break;
+
+            case "2010":
+                if (anime.y < 2010 || anime.y > 2019)
+                    return false;
+                break;
+
+            case "2000":
+                if (anime.y < 2000 || anime.y > 2009)
+                    return false;
+                break;
+
+            case "old":
+                if (anime.y >= 2000) return false;
+                break;
+        }
+    }
+
+    return true;
+}
+
+function recommend() {
+    if (!liked.length) return [];
+
+    const format = $("formatFilter").value;
+    const scores = new Map();
+
+    const likedFranchises = new Set(
+    liked.map(i => A[i].franchise)
+    );
+
+    const likedSeriesFranchises = new Set(
+        liked
+            .filter(i => A[i].f !== "Movie")
+            .map(i => A[i].franchise)
+    );
+
+    liked.forEach(i => {
+        let candidates = [];
+
+        if (format === "all" || format === "series") {
+            candidates.push(...A[i].rs);
+        }
+
+        if (format === "all" || format === "movies") {
+            candidates.push(...A[i].rm);
+        }
+
+        const localScores = new Map();
+
+        candidates.forEach(([j, similarity]) => {
+            const anime = A[j];
+
+            // Não recomenda uma obra já selecionada.
+            if (liked.includes(j)) return;
+
+            // Filmes da própria franquia ficam na seção exclusiva.
+            if (
+                anime.f === "Movie" &&
+                likedFranchises.has(anime.franchise)
+            ) {
+                return;
+            }
+
+            // Não recomenda temporadas de séries já selecionadas.
+            if (
+                anime.f !== "Movie" &&
+                likedSeriesFranchises.has(anime.franchise)
+            ) {
+                return;
+            }
+
+            const isMovie = anime.f === "Movie";
+
+            const key = isMovie
+                ? "movie:" + anime.id
+                : "series:" + anime.franchise;
+
+            const index = isMovie
+                ? j
+                : representativeIndex(j);
+
+            // Aplica os filtros à obra que será exibida.
+            if (!matchesFilters(A[index])) return;
+
+            const previous = localScores.get(key);
+
+            if (!previous || similarity > previous.similarity) {
+                localScores.set(key, {
+                    index,
+                    similarity
+                });
+            }
+        });
+
+        localScores.forEach((entry, key) => {
+            if (!scores.has(key)) {
+                scores.set(key, {
+                    index: entry.index,
+                    total: 0
+                });
+            }
+
+            scores.get(key).total += entry.similarity;
+        });
+    });
+
+    const ranked = [...scores.values()]
+        .map(entry => [
+            entry.index,
+            entry.total / liked.length
+        ])
+        .sort((a, b) => b[1] - a[1]);
+
+    const results = [];
+    const movieCounts = new Map();
+
+    for (const [j, similarity] of ranked) {
+        const anime = A[j];
+
+        if (anime.f === "Movie") {
+            const count = movieCounts.get(anime.franchise) || 0;
+
+            if (count >= 2) continue;
+
+            movieCounts.set(anime.franchise, count + 1);
+        }
+
+        results.push([j, similarity]);
+
+        if (results.length === 12) break;
+    }
+
+    return results;
+}
+
+
+function recommendFavoriteMovies() {
+    const scores = new Map();
+
+    liked.forEach(i => {
+        A[i].rf.forEach(([j, similarity]) => {
+            // Não recomenda filmes já selecionados.
+            if (liked.includes(j)) return;
+
+            const previous = scores.get(j) || 0;
+
+            scores.set(j, Math.max(previous, similarity));
+        });
+    });
+
+    return [...scores.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12);
+}
+
+
 function card(a,i,sim,likedG){
   const tags=a.g.slice(0,4).map(g=>`<i class="${likedG.has(g)?"hit":""}">${g}</i>`).join("");
   return `<div class="card"><img loading="lazy" src="${a.img}" alt="${a.t}"><div class="cb">
     <b>${a.t}</b><div class="meta">${a.y||"—"} · ${a.f||""}${a.s?" · ★ "+a.s.toFixed(2):""}</div>
-    ${sim!=null?`<div class="sim">${Math.round(sim*100)}% similar</div><div class="bar"><div style="width:${Math.min(100,sim*100)}%"></div></div>`:""}
+    ${sim!=null?`<div class="sim">${Math.round(sim*100)}% ${a.f === "Movie" ? "de similaridade" : "de similaridade da franquia"}</div><div class="bar"><div style="width:${Math.min(100,sim*100)}%"></div></div>`:""}
     <div class="tags">${tags}</div>
     <div class="actions"><button onclick="toggle(${i})">${liked.includes(i)?"Remover":"Gostei"}</button><a href="${a.url}" target="_blank" rel="noopener">MAL ↗</a></div></div></div>`;
 }
-function render(){
-  $("chips").innerHTML=liked.map(i=>`<button class="chip" onclick="toggle(${i})">${A[i].t} ✕</button>`).join("");
-  const likedG=new Set(liked.flatMap(i=>A[i].g));
-  if(!liked.length){$("title").textContent="Populares";
-    $("grid").innerHTML=A.slice(0,12).map((a,i)=>card(a,i,null,likedG)).join("");return}
-  $("title").textContent="Recomendados para você";
-  $("grid").innerHTML=recommend().map(([j,v])=>card(A[j],j,v,likedG)).join("");
+
+
+function resetPagination() {
+    visibleMain = PAGE_SIZE;
+    visibleMovies = PAGE_SIZE;
 }
+
+function changeVisible(section, collapse = false) {
+    if (section === "main") {
+        visibleMain = collapse
+            ? PAGE_SIZE
+            : visibleMain + PAGE_SIZE;
+    } else {
+        visibleMovies = collapse
+            ? PAGE_SIZE
+            : visibleMovies + PAGE_SIZE;
+    }
+
+    render();
+
+    if (collapse) {
+        const target = section === "main"
+            ? "title"
+            : "favoriteMoviesSection";
+
+        $(target).scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+}
+
+function renderPagination(id, total, visible, section) {
+    const displayed = Math.min(total, visible);
+    const remaining = total - displayed;
+
+    if (total <= PAGE_SIZE) {
+        $(id).innerHTML = "";
+        return;
+    }
+
+    $(id).innerHTML = `
+        <small>
+            Exibindo ${displayed} de ${total} resultados
+        </small>
+
+        ${remaining > 0 ? `
+            <button onclick="changeVisible('${section}')">
+                Mostrar mais ${Math.min(PAGE_SIZE, remaining)} ↓
+            </button>
+        ` : ""}
+
+        ${visible > PAGE_SIZE ? `
+            <button onclick="changeVisible('${section}', true)">
+                Mostrar menos ↑
+            </button>
+        ` : ""}
+    `;
+}
+
+
+
+function render() {
+    $("chips").innerHTML = liked.map(i =>
+        `<button class="chip" onclick="toggle(${i})">
+            ${A[i].t} ✕
+        </button>`
+    ).join("");
+
+    const likedG = new Set(
+        liked.flatMap(i => A[i].g)
+    );
+
+    $("preferences").hidden = !liked.length;
+    $("favoriteMoviesSection").hidden = true;
+    $("favoriteMoviesGrid").innerHTML = "";
+    $("moviesPagination").innerHTML = "";
+
+    $("includeMovies").disabled =
+        $("formatFilter").value === "series";
+
+    // Página inicial.
+    if (!liked.length) {
+        $("title").textContent = "Populares";
+
+        const popular = [...representatives.values()]
+            .slice(0, 12);
+
+        $("grid").innerHTML = popular
+            .slice(0, visibleMain)
+            .map(i => card(A[i], i, null, likedG))
+            .join("");
+
+        renderPagination(
+            "mainPagination",
+            popular.length,
+            visibleMain,
+            "main"
+        );
+
+        return;
+    }
+
+    // Recomendações principais.
+    $("title").textContent = "Recomendados para você";
+
+    const recommendations = recommend();
+
+    $("grid").innerHTML = recommendations.length
+        ? recommendations
+            .slice(0, visibleMain)
+            .map(([j, v]) =>
+                card(A[j], j, v, likedG)
+            ).join("")
+        : "<p>Nenhuma recomendação encontrada.</p>";
+
+    renderPagination(
+        "mainPagination",
+        recommendations.length,
+        visibleMain,
+        "main"
+    );
+
+    // Filmes das franquias favoritas.
+    const showMovies =
+        $("includeMovies").checked &&
+        $("formatFilter").value !== "series";
+
+    if (showMovies) {
+        const movies = recommendFavoriteMovies();
+
+        if (movies.length === 0) return;
+
+        $("favoriteMoviesSection").hidden = false;
+
+        $("favoriteMoviesGrid").innerHTML = movies.length
+            ? movies
+                .slice(0, visibleMovies)
+                .map(([j, v]) =>
+                    card(A[j], j, v, likedG)
+                ).join("")
+            : "<p>Nenhum filme relacionado encontrado.</p>";
+
+        renderPagination(
+            "moviesPagination",
+            movies.length,
+            visibleMovies,
+            "movies"
+        );
+    }
+}
+
+$("formatFilter").addEventListener("change", () => {
+    resetPagination();
+    render();
+});
+
+$("includeMovies").addEventListener("change", () => {
+    visibleMovies = PAGE_SIZE;
+    render();
+});
+
+
+$("genreFilter").addEventListener("change", () => {
+    resetPagination();
+    render();
+});
+
+$("yearFilter").addEventListener("change", () => {
+    resetPagination();
+    render();
+});
+
+$("clearFilters").addEventListener("click", () => {
+    $("formatFilter").value = "all";
+    $("genreFilter").value = "all";
+    $("yearFilter").value = "all";
+    $("includeMovies").checked = true;
+
+    resetPagination();
+    render();
+});
+
 </script>
 </body>
 </html>
