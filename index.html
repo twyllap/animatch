@@ -60,15 +60,71 @@ $("q").addEventListener("input",e=>{
   $("sug").innerHTML=r.map(a=>`<button data-i="${A.indexOf(a)}"><img src="${a.img}" alt=""><span>${a.t}<br><small class="meta">${a.y||""} · ${a.f||""}</small></span></button>`).join("");
 });
 $("sug").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  const i=+b.dataset.i; if(!liked.includes(i))liked.push(i);
-  $("q").value="";$("sug").hidden=true;render()});
-function toggle(i){liked.includes(i)?liked=liked.filter(x=>x!==i):liked.push(i);scrollTo({top:0,behavior:"smooth"});render()}
-
-function recommend(){ // soma as similaridades dos vizinhos de cada anime curtido
-  const s=new Map();
-  liked.forEach(i=>A[i].r.forEach(([j,v])=>{if(!liked.includes(j))s.set(j,(s.get(j)||0)+v)}));
-  return [...s].map(([j,v])=>[j,v/liked.length]).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const i=+b.dataset.i; if (!liked.some(x => A[x].franchise === A[i].franchise)) {
+    liked.push(i);
 }
+  $("q").value="";$("sug").hidden=true;render()});
+
+function toggle(i) {
+    if (liked.includes(i)) {
+        liked = liked.filter(x => x !== i);
+    } else if (!liked.some(x => A[x].franchise === A[i].franchise)) {
+        liked.push(i);
+    }
+
+    scrollTo({top: 0, behavior: "smooth"});
+    render();
+}
+
+
+
+function recommend() {
+    if (!liked.length) return [];
+
+    const scores = new Map();
+
+    // Identifica as franquias selecionadas pelo usuário.
+    const likedFranchises = new Set(
+        liked.map(i => A[i].franchise)
+    );
+
+    // Combina as similaridades das franquias recomendadas.
+    liked.forEach(i => {
+        A[i].r.forEach(([j, similarity]) => {
+            const franchise = A[j].franchise;
+
+            // Exclui franquias já selecionadas.
+            if (likedFranchises.has(franchise)) return;
+
+            if (!scores.has(franchise)) {
+                scores.set(franchise, {
+                    index: j,
+                    total: 0,
+                    best: 0
+                });
+            }
+
+            const entry = scores.get(franchise);
+            entry.total += similarity;
+
+            // Mantém a obra com maior similaridade
+            // como representante da franquia.
+            if (similarity > entry.best) {
+                entry.best = similarity;
+                entry.index = j;
+            }
+        });
+    });
+
+    return [...scores.values()]
+        .map(entry => [
+            entry.index,
+            entry.total / liked.length
+        ])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12);
+}
+
 function card(a,i,sim,likedG){
   const tags=a.g.slice(0,4).map(g=>`<i class="${likedG.has(g)?"hit":""}">${g}</i>`).join("");
   return `<div class="card"><img loading="lazy" src="${a.img}" alt="${a.t}"><div class="cb">

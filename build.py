@@ -33,9 +33,38 @@ desc = TfidfVectorizer(stop_words="english", max_features=20000, ngram_range=(1,
                        min_df=2, sublinear_tf=True).fit_transform(df.description) * 0.8
 X = hstack([pipe("genres", 1.0), pipe("tags", 0.7), pipe("studios", 0.3), desc]).tocsr()
 
-S = cosine_similarity(X)          # matriz N x N (cosseno entre vetores TF-IDF)
-np.fill_diagonal(S, -1)           # um anime não recomenda a si mesmo
-top = np.argsort(-S, axis=1)[:, :K]
+
+# Calcula a similaridade do cosseno entre os animes.
+S = cosine_similarity(X)
+np.fill_diagonal(S, -1)
+
+franchises = df["franchise"].tolist()
+
+# Ordena os candidatos por similaridade.
+ranked = np.argsort(-S, axis=1)
+
+top = []
+
+for i in range(len(df)):
+    selected = []
+
+    # Impede recomendações da própria franquia.
+    seen = {franchises[i]}
+
+    for j in ranked[i]:
+        franchise = franchises[j]
+
+        # Ignora franquias que já foram consideradas.
+        if franchise in seen:
+            continue
+
+        selected.append(int(j))
+        seen.add(franchise)
+
+        if len(selected) == K:
+            break
+
+    top.append(selected)
 
 def clean(x): return None if pd.isna(x) else x
 items = []

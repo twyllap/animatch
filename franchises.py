@@ -13,9 +13,10 @@ def normalize_title(title):
 
 
 # Franquias com continuações ou títulos alternativos.
+
 FRANCHISE_ALIASES = {
     "naruto": ["naruto", "boruto"],
-    "one piece": ["one piece"],
+    "one piece": ["one piece", "the one piece"],
     "my hero academia": ["my hero academia", "boku no hero academia"],
     "attack on titan": ["attack on titan", "shingeki no kyojin"],
     "demon slayer": ["demon slayer", "kimetsu no yaiba"],
@@ -31,7 +32,37 @@ FRANCHISE_ALIASES = {
     "mob psycho 100": ["mob psycho 100"],
     "one punch man": ["one punch man"],
     "steins gate": ["steins gate"],
+    "magi": ["magi"],
+    "the seven deadly sins": [
+        "the seven deadly sins",
+        "nanatsu no taizai",
+        "mokushiroku no yonkishi"
+    ],
+    "dragon quest": ["dragon quest"],
+    "black clover": ["black clover"],
+    "haikyuu": ["haikyuu", "haikyu"],
+    "blue lock": ["blue lock"],
+    "code geass": ["code geass"],
+    "re zero": ["re zero"],
+    "no game no life": ["no game no life"],
+    "bungou stray dogs": ["bungou stray dogs", "bungo stray dogs"],
+    "spy x family": ["spy x family"],
+    "chainsaw man": ["chainsaw man"],
+    "jojo": ["jojo", "jojo s bizarre adventure"],
+    "death note": ["death note"],
+    "gintama": ["gintama"],
+    "tokyo revengers": ["tokyo revengers"],
+    "vinland saga": ["vinland saga"],
+    "dr stone": ["dr stone"],
+    "overlord": ["overlord"],
+    "konosuba": ["konosuba", "kono subarashii sekai"],
+    "fate": ["fate"],
+    "inuyasha": ["inuyasha", "yashahime"],
+    "digimon": ["digimon"],
+    "sailor moon": ["sailor moon", "bishoujo senshi sailor moon"],
+    "evangelion": ["neon genesis evangelion", "evangelion"],
 }
+
 
 
 def get_franchise(title, romaji=""):
